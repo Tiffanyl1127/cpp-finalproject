@@ -1,0 +1,180 @@
+#include <iostream>
+#include <fstream>
+#include <iomanip>
+#include <ctime>
+#include <string>
+using namespace std;
+
+class shippingCalculator {
+private:
+    float miles;
+    int segments;
+    float weight;
+    float totalShippingCost;
+
+public:
+    // setters
+    void setMiles(float m) { miles = m; }
+    void setSegments(int s) { segments = s; }
+    void setWeight(float w) { weight = w; }
+    void setTotalShippingCost(float cost) { totalShippingCost = cost; }
+
+    // getters
+    float getMiles() { return miles; }
+    int getSegments() { return segments; }
+    float getWeight() { return weight; }
+    float getTotalShippingCost() { return totalShippingCost; }
+
+    // convert miles to segments
+    int milesToSegment(int miles) {
+        int seg = miles / 500;
+        if (miles % 500 != 0) {
+            seg++;
+        }
+        return seg;
+    }
+
+    // cost functions
+    double twoPounds(int segment, double cost) {
+        return segment * cost;
+    }
+
+    double twoToSixPounds(int segment, double cost) {
+        return segment * cost;
+    }
+
+    double sixToTenPounds(int segment, double cost) {
+        return segment * cost;
+    }
+};
+
+// save to file (with header only once)
+void saveToFile(string filename, int miles, int segments, float weight, float cost) {
+    ifstream check(filename);
+    bool exists = check.good();
+    check.close();
+
+    ofstream outFile(filename, ios::app);
+
+    if (outFile.is_open()) {
+
+        if (!exists) {
+            outFile << "Miles Segment Weight(lbs) Cost" << endl;
+        }
+
+        outFile << miles << " "
+                << segments << " "
+                << fixed << setprecision(1) << weight << " "
+                << fixed << setprecision(2) << cost << endl;
+
+        outFile.close();
+    }
+    else {
+        cout << "Error: Could not open file." << endl;
+    }
+}
+
+int main() {
+
+    shippingCalculator ship;
+
+    float miles = 0;
+    float weight = 0;
+    int segments = 0;
+    float totalCost = 0;
+
+    // price table
+    float lessThanTwoPounds = 1.50;
+    float lessThanSixPounds = 3.70;
+    float lessThanTenPounds = 5.25;
+
+    int choice = 1;
+
+    // filename with simple timestamp
+    time_t t = time(0);
+    tm* now = localtime(&t);
+
+    string filename = "TLuna" +
+        to_string(now->tm_mon + 1) +
+        to_string(now->tm_mday) +
+        to_string(now->tm_year + 1900) + ".txt";
+
+    cout << "=== Shipping Calculator ===" << endl;
+
+    while (choice == 1) {
+
+        // validate miles
+        do {
+            cout << "\nEnter miles: ";
+            cin >> miles;
+
+            if (miles <= 0) {
+                cout << "Error: Miles must be greater than zero!" << endl;
+            }
+
+        } while (miles <= 0);
+
+        // validate weight
+        do {
+            cout << "Enter weight (lbs): ";
+            cin >> weight;
+
+            if (weight <= 0) {
+                cout << "Error: Weight must be greater than zero!" << endl;
+            }
+            else if (weight > 10) {
+                cout << "Error: We don't ship packages over 10 pounds!" << endl;
+            }
+
+        } while (weight <= 0 || weight > 10);
+
+        // set values
+        ship.setMiles(miles);
+        ship.setWeight(weight);
+
+        // calculate segments
+        segments = ship.milesToSegment((int)miles);
+        ship.setSegments(segments);
+
+        // calculate cost
+        if (weight <= 2) {
+            totalCost = ship.twoPounds(segments, lessThanTwoPounds);
+        }
+        else if (weight <= 6) {
+            totalCost = ship.twoToSixPounds(segments, lessThanSixPounds);
+        }
+        else {
+            totalCost = ship.sixToTenPounds(segments, lessThanTenPounds);
+        }
+
+        ship.setTotalShippingCost(totalCost);
+
+        // output
+        cout << "\nThe cost to ship your package is: $"
+             << fixed << setprecision(2)
+             << totalCost << endl;
+
+        // save file
+        saveToFile(filename,
+                   (int)miles,
+                   segments,
+                   weight,
+                   totalCost);
+
+        // continue menu
+        do {
+            cout << "\nEnter 1 to continue or 0 to quit: ";
+            cin >> choice;
+
+            if (choice != 0 && choice != 1) {
+                cout << "Invalid input. Try again." << endl;
+            }
+
+        } while (choice != 0 && choice != 1);
+
+    }
+
+    cout << "\nGood-bye!" << endl;
+
+    return 0;
+}
